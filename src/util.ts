@@ -1,5 +1,6 @@
 import * as glob from "glob";
 import { statSync, readFileSync } from "fs";
+import { basename, dirname } from "path";
 
 export interface Config {
   github_token: string;
@@ -91,6 +92,28 @@ export const unmatchedPatterns = (patterns: string[]): string[] => {
         : []
     );
   }, []);
+};
+
+/**
+ * GitHub release assets are a flat namespace. First path keeps its basename;
+ * a later collision is renamed `${parentDir}-${basename}` so two files from
+ * different directories (e.g. overlay vs plain Velopack feeds) can coexist.
+ */
+export const uniqueAssetNames = (
+  filePaths: string[]
+): { path: string; name: string }[] => {
+  const used = new Set<string>();
+  return filePaths.map((path) => {
+    let name = basename(path);
+    if (used.has(name)) {
+      name = `${basename(dirname(path))}-${name}`;
+    }
+    if (used.has(name)) {
+      throw new Error(`cannot uniquify GitHub asset name for ${path}`);
+    }
+    used.add(name);
+    return { path, name };
+  });
 };
 
 export const isTag = (ref: string): boolean => {

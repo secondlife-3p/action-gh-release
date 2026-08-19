@@ -1,3 +1,8 @@
+## 0.1.16
+
+- Stream release asset uploads and send them sequentially instead of buffering every file into memory and uploading concurrently. Hosted runners SIGTERMed on multi-GB viewer drops (`readFileSync` + `Promise.all`).
+- When two input files share a basename, keep the first and rename later collisions `${parentDir}-${basename}` so they can coexist on a GitHub release.
+
 ## 0.1.15
 
 - Upgrade to action.yml declaration to node16 to address deprecations

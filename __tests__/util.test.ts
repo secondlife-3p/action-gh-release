@@ -5,6 +5,7 @@ import {
   parseConfig,
   parseInputFiles,
   unmatchedPatterns,
+  uniqueAssetNames,
   uploadUrl,
 } from "../src/util";
 import * as assert from "assert";
@@ -340,6 +341,57 @@ describe("util", () => {
       assert.deepStrictEqual(
         unmatchedPatterns(["tests/data/**/*", "tests/data/does/not/exist/*"]),
         ["tests/data/does/not/exist/*"]
+      );
+    });
+  });
+
+  describe("uniqueAssetNames", () => {
+    it("keeps the first basename and prefixes later collisions with the parent dir", () => {
+      assert.deepStrictEqual(
+        uniqueAssetNames([
+          "Windows-releases/RELEASES",
+          "Windows-releases/releases.win.json",
+          "Windows-plain-releases/RELEASES",
+          "Windows-plain-releases/releases.win.json",
+          "macOS-releases/RELEASES-osx",
+          "macOS-plain-releases/RELEASES-osx",
+        ]),
+        [
+          { path: "Windows-releases/RELEASES", name: "RELEASES" },
+          {
+            path: "Windows-releases/releases.win.json",
+            name: "releases.win.json",
+          },
+          {
+            path: "Windows-plain-releases/RELEASES",
+            name: "Windows-plain-releases-RELEASES",
+          },
+          {
+            path: "Windows-plain-releases/releases.win.json",
+            name: "Windows-plain-releases-releases.win.json",
+          },
+          { path: "macOS-releases/RELEASES-osx", name: "RELEASES-osx" },
+          {
+            path: "macOS-plain-releases/RELEASES-osx",
+            name: "macOS-plain-releases-RELEASES-osx",
+          },
+        ]
+      );
+    });
+
+    it("leaves already-unique names unchanged", () => {
+      assert.deepStrictEqual(
+        uniqueAssetNames([
+          "Windows-installer/Overlay_Setup.exe",
+          "Windows-plain-installer/Setup.exe",
+        ]),
+        [
+          {
+            path: "Windows-installer/Overlay_Setup.exe",
+            name: "Overlay_Setup.exe",
+          },
+          { path: "Windows-plain-installer/Setup.exe", name: "Setup.exe" },
+        ]
       );
     });
   });

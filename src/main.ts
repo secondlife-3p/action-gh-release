@@ -4,6 +4,7 @@ import {
   isTag,
   unmatchedPatterns,
   uploadUrl,
+  uniqueAssetNames,
 } from "./util";
 import { release, upload, GitHubReleaser } from "./github";
 import { getOctokit } from "@actions/github";
@@ -61,26 +62,29 @@ async function run() {
     //);
     const rel = await release(config, new GitHubReleaser(gh));
     if (config.input_files) {
-      const files = paths(config.input_files);
+      const files = uniqueAssetNames(paths(config.input_files));
       if (files.length == 0) {
         console.warn(`🤔 ${config.input_files} not include valid file.`);
       }
       const currentAssets = rel.assets;
-      const assets = await Promise.all(
-        files.map(async (path) => {
-          const json = await upload(
-            config,
-            gh,
-            uploadUrl(rel.upload_url),
-            path,
-            currentAssets
-          );
-          delete json.uploader;
-          return json;
-        })
-      ).catch((error) => {
-        throw error;
-      });
+      // Sequential: Promise.all + readFileSync loaded every installer into the
+      // runner process at once and SIGTERMed hosted runners on multi-GB drops.
+      const assets: any[] = [];
+      for (const { path, name } of files) {
+        const json = await upload(
+          config,
+          gh,
+          uploadUrl(rel.upload_url),
+          path,
+          currentAssets,
+          name
+        );
+        delete json.uploader;
+        assets.push(json);
+        if (json.id) {
+          currentAssets.push({ id: json.id, name: json.name || name });
+        }
+      }
       setOutput("assets", assets);
     }
     console.log(`🎉 Release ready at ${rel.html_url}`);
